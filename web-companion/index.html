@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZapSticker Studio Companion</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="preview.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>ZapSticker Studio</h1>
+    <label for="package">Abrir pacote .zss</label>
+    <input id="package" type="file" accept=".zss">
+    <p id="status" role="status">Escolha um arquivo para validar e visualizar neste dispositivo.</p>
+    <section id="preview" hidden>
+      <canvas width="512" height="512" aria-label="Prévia da figurinha"></canvas>
+      <p id="details"></p>
+      <button id="play" type="button">Reproduzir com áudio</button>
+      <button id="stop" type="button" disabled>Parar</button>
+    </section>
+    <p class="notice">Envio pelo WhatsApp Web indisponível. Não há um fluxo público confirmado para importar figurinhas sonoras. A compatibilidade do pacote com o WhatsApp não foi comprovada.</p>
+  </main>
+</body>
+</html>

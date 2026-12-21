@@ -1,0 +1,116 @@
+{
+  "recipe": {
+    "ref": "71aa99d37c02a7b4c435275ca9ef50e612f6efa1",
+    "commit": "71aa99d37c02a7b4c435275ca9ef50e612f6efa1",
+    "url": "https://codeload.github.com/ffmpegwasm/ffmpeg.wasm/tar.gz/71aa99d37c02a7b4c435275ca9ef50e612f6efa1",
+    "sha256": "53c5842f160cece0e39345876f9483b56aa84b966637ff6f624353a0fa884219"
+  },
+  "x264": {
+    "ref": "33cac6b77d5b9259c552156013a817ab23119612",
+    "commit": "33cac6b77d5b9259c552156013a817ab23119612",
+    "url": "https://codeload.github.com/ffmpegwasm/x264/tar.gz/33cac6b77d5b9259c552156013a817ab23119612",
+    "sha256": "75434a5a1f2d7d4314821c6054dd300731d69e2fa73314ba4a5ec9df38d4ec80"
+  },
+  "x265": {
+    "ref": "2bb5520e9596f361bf0ed81b3b8da0d7fd999069",
+    "commit": "2bb5520e9596f361bf0ed81b3b8da0d7fd999069",
+    "url": "https://codeload.github.com/ffmpegwasm/x265/tar.gz/2bb5520e9596f361bf0ed81b3b8da0d7fd999069",
+    "sha256": "e5254828f5db7bc375d385e31247861d25facee87b43fa2d08ea3ab5569672ab"
+  },
+  "lame": {
+    "ref": "2badea1974ae36cb8312afe99cff1e6b3b5decee",
+    "commit": "2badea1974ae36cb8312afe99cff1e6b3b5decee",
+    "url": "https://codeload.github.com/ffmpegwasm/lame/tar.gz/2badea1974ae36cb8312afe99cff1e6b3b5decee",
+    "sha256": "0d97ba0776988f5730e0ce1fa936e7c5d6836c757993ba55073513fe89cf410a"
+  },
+  "ogg": {
+    "ref": "bada45718453ac27b56773ae663f7e65112f6a6e",
+    "commit": "bada45718453ac27b56773ae663f7e65112f6a6e",
+    "url": "https://codeload.github.com/ffmpegwasm/Ogg/tar.gz/bada45718453ac27b56773ae663f7e65112f6a6e",
+    "sha256": "4d61f8dfa248276c42bd5404b1a87ae9d8a0d58791f55e20018c7b39b38d8823"
+  },
+  "theora": {
+    "ref": "7ffd8b2ecfc2d93ae5e16028e7528e609266bfbf",
+    "commit": "7ffd8b2ecfc2d93ae5e16028e7528e609266bfbf",
+    "url": "https://codeload.github.com/ffmpegwasm/theora/tar.gz/7ffd8b2ecfc2d93ae5e16028e7528e609266bfbf",
+    "sha256": "c38e6a3fb19566a44dcb283323c48311dd484f1416f3f34676d3e7fd252dfbc5"
+  },
+  "opus": {
+    "ref": "e85ed7726db5d677c9c0677298ea0cb9c65bdd23",
+    "commit": "e85ed7726db5d677c9c0677298ea0cb9c65bdd23",
+    "url": "https://codeload.github.com/ffmpegwasm/opus/tar.gz/e85ed7726db5d677c9c0677298ea0cb9c65bdd23",
+    "sha256": "c6d574b17d70b8c289d997a8ac81314cf1fd8c52237c421b2ee34e69cea85bf8"
+  },
+  "vorbis": {
+    "ref": "7798164043197d7e33f02de4353ce2aa5b248225",
+    "commit": "7798164043197d7e33f02de4353ce2aa5b248225",
+    "url": "https://codeload.github.com/ffmpegwasm/vorbis/tar.gz/7798164043197d7e33f02de4353ce2aa5b248225",
+    "sha256": "69b87cafe2815d02609886a63b9d4c0b7461e1e2f6ecf3960ede04053da6e96a"
+  },
+  "harfbuzz": {
+    "ref": "15.2.0",
+    "commit": "ed51d202cfd0c29372d3ee056eb0dc715688a410",
+    "url": "https://codeload.github.com/harfbuzz/harfbuzz/tar.gz/ed51d202cfd0c29372d3ee056eb0dc715688a410",
+    "sha256": "e427eb8c7ca5f0911dc008273b59257fa1bc718f00c296daf163b5c763f38d62"
+  },
+  "zimg": {
+    "ref": "e5b0de6bebbcbc66732ed5afaafef6b2c7dfef87",
+    "commit": "e5b0de6bebbcbc66732ed5afaafef6b2c7dfef87",
+    "url": "https://codeload.github.com/sekrit-twc/zimg/tar.gz/e5b0de6bebbcbc66732ed5afaafef6b2c7dfef87",
+    "sha256": "3ab062eff30067799997bc3e911c0108a5b8cbcd6e0ef14053f17ff0ecd0add8"
+  },
+  "emscripten": {
+    "ref": "5c27e79dd0a9c4e27ef2326841698cdd4f6b5784",
+    "commit": "5c27e79dd0a9c4e27ef2326841698cdd4f6b5784",
+    "url": "https://codeload.github.com/emscripten-core/emscripten/tar.gz/5c27e79dd0a9c4e27ef2326841698cdd4f6b5784",
+    "sha256": "3eb9ea2d69052a491296eb466dbcda5fbc1c0fed4e475c58545a83558fb47d10"
+  },
+  "sdl": {
+    "ref": "release-2.26.5",
+    "commit": "ac13ca9ab691e13e8eebe9684740ddcb0d716203",
+    "url": "https://codeload.github.com/libsdl-org/SDL/tar.gz/ac13ca9ab691e13e8eebe9684740ddcb0d716203",
+    "sha256": "44a2631146fd1c8f391d33a30703d4766415db18a7d4d1e856773f2e65cab42a"
+  },
+  "ffmpeg": {
+    "ref": "n5.1.11",
+    "commit": "9192bfdba576103c4e248da58c23be15bfa6ce2e",
+    "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/9192bfdba576103c4e248da58c23be15bfa6ce2e",
+    "sha256": "e6d3b4d6f2053876717cf8d6c9544228dd151dadabbcf7adda3748f270d5cbcb"
+  },
+  "libvpx": {
+    "ref": "d5f35ac8d93cba7f7a3f7ddb8f9dc8bd28f785e1",
+    "commit": "d5f35ac8d93cba7f7a3f7ddb8f9dc8bd28f785e1",
+    "url": "https://codeload.github.com/webmproject/libvpx/tar.gz/d5f35ac8d93cba7f7a3f7ddb8f9dc8bd28f785e1",
+    "sha256": "6c8e8723062d0e0fced310f22a387747a5a9e8e27b24ac9980379007e45a7393"
+  },
+  "zlib": {
+    "ref": "v1.3.2",
+    "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498",
+    "url": "https://codeload.github.com/madler/zlib/tar.gz/da607da739fa6047df13e66a2af6b8bec7c2a498",
+    "sha256": "b9258cf6254e7f7c37f1cd61dba943a1c5ea3cff5718c789834dac359094f5f7"
+  },
+  "libwebp": {
+    "ref": "v1.6.0",
+    "commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+    "url": "https://codeload.github.com/webmproject/libwebp/tar.gz/4fa21912338357f89e4fd51cf2368325b59e9bd9",
+    "sha256": "923f3382a47a2af185c3240c954cf004428b237bd7317413a95146d01eb4b94b"
+  },
+  "freetype": {
+    "ref": "VER-2-14-1",
+    "commit": "526ec5c47b9ebccc4754c85ac0c0cdf7c85a5e9b",
+    "url": "https://codeload.github.com/freetype/freetype/tar.gz/526ec5c47b9ebccc4754c85ac0c0cdf7c85a5e9b",
+    "sha256": "d24f53b60034dc5c48e90d122d432a8f04a05b9e0a98c8d8e49b4a759207ce2e"
+  },
+  "fribidi": {
+    "ref": "v1.0.16",
+    "commit": "68162babff4f39c4e2dc164a5e825af93bda9983",
+    "url": "https://codeload.github.com/fribidi/fribidi/tar.gz/68162babff4f39c4e2dc164a5e825af93bda9983",
+    "sha256": "fa34a057a414c85f7e1f3c0fd717bc93d74d370ed474ef2feca90868b4938f72"
+  },
+  "libass": {
+    "ref": "0.17.4",
+    "commit": "bbb3c7f1570a4a021e52683f3fbdf74fe492ae84",
+    "url": "https://codeload.github.com/libass/libass/tar.gz/bbb3c7f1570a4a021e52683f3fbdf74fe492ae84",
+    "sha256": "93796cd47cc878220f3466352315888daba8a48d673cdd8c44350b26f516e064"
+  }
+}

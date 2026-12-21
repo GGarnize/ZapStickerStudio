@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "ZapSticker Studio Companion",
+  "version": "4.1.0",
+  "description": "Abre pacotes de figurinha sonora para conferência local.",
+  "action": {
+    "default_title": "Abrir ZapSticker Studio Companion",
+    "default_popup": "index.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'; media-src blob:; base-uri 'none'; form-action 'none';"
+  }
+}

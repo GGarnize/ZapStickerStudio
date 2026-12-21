@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!build.sh
+!INPUTS.sha256
+!inputs/
+!inputs/**

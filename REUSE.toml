@@ -1,0 +1,36 @@
+version = 1
+
+[[annotations]]
+path = [".dockerignore", ".env.example", ".gitignore", "CONTRIBUTING.md", "Dockerfile", "README.md", "REUSE.toml", "SECURITY.md", "desktop/dev-port.ts", "desktop/index.html", "desktop/package-lock.json", "desktop/package.json", "desktop/public/sobre.css", "desktop/public/sobre.html", "desktop/quasar.config.ts", "desktop/src/App.vue", "desktop/src/components/CompatibilityLab.vue", "desktop/src/components/DeliveryRequest.vue", "desktop/src/components/EditorSeparator.vue", "desktop/src/components/SimpleCreation.vue", "desktop/src/components/TimelineEditor.vue", "desktop/src/components/WebExportOptions.vue", "desktop/src/components/WebExportResult.vue", "desktop/src/components/WebPerformanceReport.vue", "desktop/src/components/WhatsAppPanel.vue", "desktop/src/css/app.css", "desktop/src/env.d.ts", "desktop/src/mobile/MobileHome.vue", "desktop/src/mobile/conversion.ts", "desktop/src/mobile/official-zip.ts", "desktop/src/mobile/pack-zip.ts", "desktop/src/mobile/platform.ts", "desktop/src/mobile/visual-policy.ts", "desktop/src/router/index.ts", "desktop/src/shared/contracts.ts", "desktop/src/shared/delivery.ts", "desktop/src/shared/editor-layout.ts", "desktop/src/shared/editor-platform.ts", "desktop/src/shared/ids.ts", "desktop/src/shared/lab-history.ts", "desktop/src/shared/project.ts", "desktop/src/shared/shortcuts.ts", "desktop/src/shared/simple-creation.ts", "desktop/src/shared/timeline.ts", "desktop/src/shared/validation.ts", "desktop/src/shared/web-profiles.ts", "desktop/src/web/auxiliary.ts", "desktop/src/web/encode.ts", "desktop/src/web/media-access.ts", "desktop/src/web/media.ts", "desktop/src/web/performance.ts", "desktop/src/web/platform.ts", "desktop/src/web/projects.ts", "desktop/src/web/visual-budget.ts", "desktop/src/web/wasm.ts", "desktop/tsconfig.json", "docs/licenciamento.md", "hosting/nginx/default.conf.template", "hosting/wasm-candidate/.dockerignore", "hosting/wasm-candidate/INPUTS.sha256", "hosting/wasm-candidate/README.md", "hosting/wasm-candidate/sources.lock.json", "scripts/audit-publication.py", "scripts/package-wasm-sources.py", "scripts/prepare-web-publication.py", "scripts/stage-wasm-candidate.py", "src/media/audio-plan.ts", "src/media/conversion.ts", "src/media/direct-exif.ts", "src/media/direct-profile.ts", "src/media/export-policy.ts", "src/media/lab-pair.ts", "src/media/official-conversion.ts", "src/media/official-whatsapp.ts", "src/media/source-analysis.ts", "src/media/time.ts", "src/media/validation.ts", "src/media/webp.ts", "src/process-async.ts", "src/process.ts", "src/protocol/protobuf.ts", "src/protocol/sticker-audio-envelope.ts", "src/protocol/sticker-audio.ts", "src/wa/contracts.ts", "src/wa/diagnostics.ts", "src/wa/lab-contracts.ts", "test/v501-media.test.ts", "test/v5171-adaptive.test.ts", "test/v522-web-publication.mjs", "test/v523-wasm-regression.mjs", "web-companion/index.html", "web-companion/manifest.json", "web-companion/media.d.mts", "web-companion/media.mjs", "web-companion/package.d.mts", "web-companion/package.mjs", "web-companion/preview.mjs", "web-companion/style.css", "web-companion/zip.d.mts", "web-companion/zip.mjs"]
+SPDX-FileCopyrightText = ["2026 ZapSticker Studio contributors"]
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = ["src/media/conversion-async.ts"]
+SPDX-FileCopyrightText = ["2026 ZapSticker Studio contributors", "2026 Gabriel Fonseca Silva"]
+SPDX-License-Identifier = "GPL-3.0-only AND MIT"
+
+[[annotations]]
+path = ["hosting/wasm-candidate/Dockerfile"]
+SPDX-FileCopyrightText = ["2026 ZapSticker Studio contributors", "2019 Jerome Wu"]
+SPDX-License-Identifier = "GPL-3.0-only AND MIT"
+
+[[annotations]]
+path = ["hosting/wasm-candidate/build.sh"]
+SPDX-FileCopyrightText = ["2026 ZapSticker Studio contributors", "2019 Jerome Wu"]
+SPDX-License-Identifier = "GPL-3.0-only AND MIT"
+
+[[annotations]]
+path = ["hosting/wasm-candidate/ffmpegwasm-MIT.txt"]
+SPDX-FileCopyrightText = ["2019 Jerome Wu"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["hosting/wasm-candidate/material-icons-Apache-2.0.txt"]
+SPDX-FileCopyrightText = ["NONE"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["THIRD_PARTY_NOTICES.md"]
+SPDX-FileCopyrightText = ["2026 ZapSticker Studio contributors", "2026 Gabriel Fonseca Silva"]
+SPDX-License-Identifier = "GPL-3.0-only AND MIT"
