@@ -103,14 +103,15 @@ export class WebPlatform implements EditorPlatform {
       if (typeof request.simple.includeAudio !== 'boolean' || request.cuts.length !== 1 || request.official) {
         throw new Error('Selecione um único trecho para criar a figurinha.');
       }
-      request = { ...request, web: simpleWebSettings() };
+      const cut = request.cuts[0]!;
+      request = { ...request, web: simpleWebSettings(cut.end - cut.start) };
     }
     if (request.simple?.includeAudio !== false && !source.info.hasAudio) {
       throw new Error('A exportação de figurinhas com som precisa de uma faixa de áudio.');
     }
     if (!request.cuts.length || request.cuts.length > 1000) throw new Error('Quantidade de cortes inválida.');
     const settings = request.web!;
-    if (settings.profile === 'official') {
+    if (settings.profile === 'official' && !request.simple) {
       assertOfficialOptions(request.official, request.cuts.length, this.officialDraft);
       if (!globalThis.crypto?.subtle) throw new Error('O ZIP oficial exige localhost ou HTTPS para calcular a versão do pacote.');
       if (request.official.animated !== settings.animated) throw new Error('Tipo visual do pacote oficial inconsistente.');
@@ -169,7 +170,7 @@ export class WebPlatform implements EditorPlatform {
       const previews = encoded.previews.map(({ image, audio, ...metrics }) => {
         const visual = this.createDownload(image, urls);
         const sound = audio && this.createDownload(audio, urls);
-        if (profile !== 'official') downloads.push(visual, ...(sound ? [sound] : []));
+        if (profile !== 'official' || request.simple) downloads.push(visual, ...(sound ? [sound] : []));
         return { ...metrics, imageUrl: visual.url, audioUrl: sound?.url };
       });
       metrics.resultMs = elapsedMs(resultStart);

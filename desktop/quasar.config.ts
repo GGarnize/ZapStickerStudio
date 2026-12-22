@@ -5,18 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const mobile = process.env.ZSS_MOBILE_BUILD === '1';
 
-function productionDeliveryBase(value: string | undefined): string {
-  if (!value?.trim()) return '';
-  // This value will be visible in the browser bundle and in its CSP.
-  if (/^https:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[a-z0-9_-]+)*\/api\/delivery\/?$/i.test(value.trim())) {
-    try { return new URL(value.trim()).href.replace(/\/$/, ''); } catch { /* report without echoing the value */ }
-  }
-  throw new Error('ZSS_WEB_DELIVERY_URL deve ser uma URL HTTPS pública da API, terminada em /api/delivery, sem credenciais ou parâmetros.');
-}
-
 export default configure((ctx) => {
   const productionWeb = ctx.prod && ctx.mode.spa && !mobile;
-  const deliveryBase = productionWeb ? productionDeliveryBase(process.env.ZSS_WEB_DELIVERY_URL) : '/api/delivery';
+  const deliveryBase = productionWeb ? '' : '/api/delivery';
   return {
   css: ['app.css'],
   boot: [],
@@ -36,10 +27,9 @@ export default configure((ctx) => {
         transformIndexHtml(html) {
           const web = html.replace("img-src 'self' data: zap-media:", "img-src 'self' data: blob:");
           if (productionWeb) {
-            const connect = deliveryBase ? ' ' + new URL(deliveryBase).origin : '';
             return web.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'")
               .replace("media-src 'self' blob: zap-media:", "media-src 'self' blob: data:")
-              .replace("connect-src 'self' http://localhost:* ws://localhost:*", "connect-src 'self' blob:" + connect);
+              .replace("connect-src 'self' http://localhost:* ws://localhost:*", "connect-src 'self' blob:");
           }
           return mobile ? web.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'")
             .replace("media-src 'self' blob: zap-media:", "media-src 'self' blob: data:")

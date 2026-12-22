@@ -138,7 +138,21 @@ main.app.simple-editor {
 .simple-creation fieldset { min-width: 0; margin: 14px 0; border: 1px solid #47525c; border-radius: 8px; padding: 12px; }
 .simple-creation legend { padding-inline: 5px; font-weight: 700; }
 .simple-control { display: grid; gap: 3px; margin-bottom: 8px; }
-.simple-control input { width: 100%; height: 30px; }
+.simple-selection, .simple-time-controls { display: grid; gap: 8px; }
+.simple-selection { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0 14px; }
+.simple-selection dt { color: #c0cbd4; font-size: .85rem; }
+.simple-selection dd { margin: 0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.simple-time-controls { grid-template-columns: minmax(0, 1fr) minmax(88px, 7rem); align-items: end; }
+.simple-control input, .simple-control select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; }
+.simple-control input[type="number"], .simple-control select {
+  border: 1px solid #586875;
+  border-radius: 7px;
+  padding-inline: 8px;
+  background: #151e26;
+  color: inherit;
+  font-size: 1rem;
+}
+.simple-control select { color-scheme: dark; }
 .simple-editor input { accent-color: #25d1b2; }
 .simple-audio { min-height: 44px; display: flex; align-items: center; gap: 10px; }
 .simple-audio input { width: 21px; height: 21px; }

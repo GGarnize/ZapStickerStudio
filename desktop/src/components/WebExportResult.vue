@@ -20,16 +20,16 @@
       {{ result.performance.engine === 'native' ? 'Nativo Android' : 'WASM — Compatibilidade' }} ·
       Total {{ duration(result.performance.totalMs) }}
     </p>
-    <ul v-if="result.performance?.officialIssues?.length" class="warning">
+    <ul v-if="!result.simple && result.performance?.officialIssues?.length" class="warning">
       <li v-for="issue in result.performance.officialIssues" :key="issue">{{ issue }}</li>
     </ul>
-    <p v-else-if="result.profile === 'official' && result.performance?.officialIssues" class="status">A mídia e a quantidade atendem aos limites oficiais verificados localmente.</p>
+    <p v-else-if="!result.simple && result.profile === 'official' && result.performance?.officialIssues" class="status">A mídia e a quantidade atendem aos limites oficiais verificados localmente.</p>
     <WebPerformanceReport v-if="!result.simple && result.performance" :metrics="result.performance" />
     <article v-for="(sticker, index) in result.previews" :key="index" class="web-result">
       <img :src="sticker.imageUrl" :alt="`Prévia de ${sticker.name}`" loading="lazy">
       <div>
         <strong>{{ sticker.name }}</strong>
-        <p v-if="result.simple" class="simple-meta">{{ duration(sticker.animationMs) }} · {{ sticker.audioUrl ? 'Com áudio' : 'Sem áudio' }}</p>
+        <p v-if="result.simple" class="simple-meta">{{ duration(sticker.animationMs) }} · {{ sticker.fps }} FPS · {{ result.profile === 'official' ? 'Mídia compatível com o perfil oficial' : 'Perfil experimental' }} · {{ sticker.audioUrl ? 'Com áudio' : 'Sem áudio' }}</p>
         <p v-else class="status">
           {{ sticker.animationMs ? `Animação ${duration(sticker.animationMs)} · ${sticker.frames} quadros` : 'Imagem estática' }} · WebP {{ size(sticker.webpBytes) }}<br>
           Áudio {{ duration(sticker.audioMs) }} · Ogg {{ size(sticker.opusBytes) }}<br>

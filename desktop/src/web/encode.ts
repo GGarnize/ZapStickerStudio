@@ -1,10 +1,11 @@
 import { OFFICIAL, inspectOfficialOpus, inspectOfficialWebp, makeOfficialPack } from '../../../src/media/official-whatsapp.ts';
 import { MEDIA_DURATION_TOLERANCE } from '../../../src/media/export-policy.ts';
 import { chooseVisual, compareVisual, estimateVisualBytes, estimateWithStartup, predictedVisualMs, refineVisual,
-  sampleVisualStructure, visualSamples, VISUAL_TIME_MS, type ProcessingMode, type VisualOption } from './visual-budget.ts';
+  chooseSimpleVisual, initialSimpleVisual, simpleVisualScore, sampleVisualStructure, visualSamples, VISUAL_TIME_MS, type ProcessingMode, type VisualOption } from './visual-budget.ts';
 import { inspectOpus, inspectSticker } from '../../../web-companion/media.mjs';
 import { writeStoredZip } from '../../../web-companion/zip.mjs';
 import type { Cut, ExportRequest, WebPreviewMetrics } from '../shared/contracts.ts';
+import { SIMPLE_AUDIO_BITRATES, SIMPLE_PROCESSING_MODE } from '../shared/simple-creation.ts';
 import { encodingPlan, type EncodingPlan } from '../shared/web-profiles.ts';
 import { elapsedMs, type WebPerformance } from './performance.ts';
 
@@ -56,11 +57,12 @@ function visualArgs(source: string, cut: Cut, plan: EncodingPlan, option: Visual
 }
 
 async function encodeVisual(runner: EncodeRunner, source: string, cut: Cut, plan: EncodingPlan, official: boolean,
-  timings: WebPerformance['cuts'][number], sourceInfo: WebPerformance['nativeSource'], cutStarted: number, preparationMs: number) {
+  timings: WebPerformance['cuts'][number], sourceInfo: WebPerformance['nativeSource'], cutStarted: number, preparationMs: number, simple: boolean) {
   const attempts = timings.attempts;
-  const mode = official ? 'balanced' : runner.visualMode ?? 'balanced';
+  const mode = simple ? SIMPLE_PROCESSING_MODE : official ? 'balanced' : runner.visualMode ?? 'balanced';
   const compressionLevel = mode === 'fast' && plan.animated ? 3 : 4;
   const first = { fps: plan.fps, quality: plan.quality, resolution: plan.resolution };
+  const initial = simple ? initialSimpleVisual(plan, sourceInfo) : first;
   const maxAttempts = plan.adaptive ? 4 : 1;
   const budgetMs = VISUAL_TIME_MS[mode];
   const timeSpent = () => elapsedMs(cutStarted) + preparationMs;
@@ -69,7 +71,7 @@ async function encodeVisual(runner: EncodeRunner, source: string, cut: Cut, plan
   };
   timings.visualSearch = search;
   const samples = timings.samples = [] as NonNullable<typeof timings.samples>;
-  const windows = visualSamples(plan, sourceInfo, official || runner.outputBytes ? 4 : 8);
+  const windows = visualSamples({ ...plan, fps: initial.fps }, sourceInfo, simple || official || runner.outputBytes ? 4 : 8);
   for (const [index, { offset, duration }] of windows.entries()) {
     // A single sample cannot support the two-window extrapolation.
     const projectedMs = (samples[0]?.ms ?? 350) * (windows.length - index) * 1.25;
@@ -77,9 +79,9 @@ async function encodeVisual(runner: EncodeRunner, source: string, cut: Cut, plan
     const started = performance.now();
     const sampleCut = { ...cut, start: cut.start + offset };
     try {
-      await runner.run(visualArgs(source, sampleCut, { ...plan, videoSeconds: duration }, first, official, compressionLevel),
+      await runner.run(visualArgs(source, sampleCut, { ...plan, videoSeconds: duration }, initial, official, compressionLevel),
         duration, `Estimando compressão · amostra ${index + 1}/${windows.length}`, {
-          operation: 'visual', start: sampleCut.start, duration, animated: true, official, ...first, ...cut.framing,
+          operation: 'visual', start: sampleCut.start, duration, animated: true, official, ...initial, ...cut.framing,
           attempt: 0, budget: plan.webpBytes, adaptive: true, compressionLevel, sample: true,
         });
       const reported = runner.outputBytes?.();
@@ -100,21 +102,23 @@ async function encodeVisual(runner: EncodeRunner, source: string, cut: Cut, plan
   const estimate = timings.estimatedWebpBytes = estimateWithStartup(measuredSamples, plan.videoSeconds);
   const withFrames = measuredSamples.filter(({ frames }) => frames !== undefined);
   if (withFrames.length) {
-    search.activity = Math.min(1, Math.max(...withFrames.map(sample => sample.frames! / (sample.duration * first.fps))));
+    search.activity = Math.min(1, Math.max(...withFrames.map(sample => sample.frames! / (sample.duration * initial.fps))));
   }
   const canAfford = (option: VisualOption) => timeSpent() + predictedVisualMs(option, attempts, sourceInfo) <= budgetMs;
   let best: { webp: Uint8Array; info: ReturnType<typeof inspectSticker> | ReturnType<typeof inspectOfficialWebp>;
-    option: VisualOption; bytes: number; compressionLevel: number } | undefined;
+    option: VisualOption; bytes: number; compressionLevel: number; score: number } | undefined;
   let failure = 'O WebP não coube no orçamento.';
   for (let index = 0; index < maxAttempts; index++) {
     runner.checkCancelled?.();
     const observations = attempts.filter(item => item.outcome === 'budget');
-    const option = !plan.adaptive ? first : best
+    const simpleCandidate = (affordable: (option: VisualOption) => boolean) => chooseSimpleVisual(
+      plan, initial, attempts, estimate, search.activity, best?.score, affordable, sourceInfo);
+    const option = simple ? simpleCandidate(index ? canAfford : () => true) : !plan.adaptive ? first : best
       ? refineVisual(plan, first, { ...best.option, bytes: best.bytes }, attempts, mode, search.activity, canAfford)
       : chooseVisual(plan, first, observations, estimate, mode, official, index === maxAttempts - 1,
         { adaptiveSearch: true, usedOptions: attempts });
     if (!option || attempts.some(item => item.fps === option.fps && item.quality === option.quality && item.resolution === option.resolution)) {
-      const blockedByTime = best && refineVisual(plan, first, { ...best.option, bytes: best.bytes },
+      const blockedByTime = simple ? simpleCandidate(() => true) : best && refineVisual(plan, first, { ...best.option, bytes: best.bytes },
         attempts, mode, search.activity, () => true);
       search.stop = blockedByTime ? 'time' : 'no-candidate';
       break;
@@ -172,8 +176,11 @@ async function encodeVisual(runner: EncodeRunner, source: string, cut: Cut, plan
         throw new Error('Duração da animação fora da tolerância.');
       }
       attempts.push({ ...attempt, outcome: 'ready', validationMs: elapsedMs(validationStart) });
-      if (!best || compareVisual(option, best.option, first, mode, plan.animated, search.activity) > 0) {
-        best = { webp, info, option, bytes: webp.length, compressionLevel };
+      const score = simpleVisualScore(option, webp.length, seekDecodeEncodeMs + readMs, plan, search.activity);
+      const better = best && (simple ? score > best.score
+        : compareVisual(option, best.option, first, mode, plan.animated, search.activity) > 0);
+      if (!best || better) {
+        best = { webp, info, option, bytes: webp.length, compressionLevel, score };
         search.selectedAttempt = index + 1;
       }
     } catch {
@@ -195,30 +202,38 @@ export function mediaCacheKey(source: string, cut: Cut, profile: string, plan: E
 }
 
 async function encodeAudio(runner: EncodeRunner, input: string, cut: Cut, plan: EncodingPlan, official: boolean,
-  timings: WebPerformance['cuts'][number]) {
+  timings: WebPerformance['cuts'][number], bitrate: number) {
   let start = performance.now();
-  await runner.run(webAudioArgs(input, 'sound.ogg', cut.start, plan.audioSeconds, plan.bitrate), plan.audioSeconds, 'Áudio Ogg/Opus',
-    { operation: 'audio', start: cut.start, duration: plan.audioSeconds, bitrate: plan.bitrate });
-  timings.audioEncodeMs = elapsedMs(start);
+  await runner.run(webAudioArgs(input, 'sound.ogg', cut.start, plan.audioSeconds, bitrate), plan.audioSeconds, 'Áudio Ogg/Opus',
+    { operation: 'audio', start: cut.start, duration: plan.audioSeconds, bitrate });
+  timings.audioEncodeMs = (timings.audioEncodeMs ?? 0) + elapsedMs(start);
   start = performance.now();
   const opus = await runner.read('sound.ogg');
   await runner.remove('sound.ogg');
-  timings.audioReadMs = elapsedMs(start);
+  timings.audioReadMs = (timings.audioReadMs ?? 0) + elapsedMs(start);
   start = performance.now();
-  if (opus.length > plan.oggBytes) throw new Error('O áudio de ' + cut.name + ' excede o orçamento de ' + plan.oggBytes + ' bytes.');
+  if (opus.length > plan.oggBytes) return undefined;
   const audio = official ? inspectOfficialOpus(opus) : inspectOpus(opus, Math.max(1, plan.audioSeconds));
   if (Math.abs(audio.durationMs / 1000 - plan.audioSeconds) > MEDIA_DURATION_TOLERANCE) {
     throw new Error('A faixa de áudio de ' + cut.name + ' não cobre a duração solicitada.');
   }
   timings.audioValidationMs = elapsedMs(start);
-  return { opus, durationMs: audio.durationMs };
+  return { opus, durationMs: audio.durationMs, bitrate };
 }
 
 async function encodeCut(runner: EncodeRunner, input: string, cut: Cut, plan: EncodingPlan, official: boolean,
-  timings: WebPerformance['cuts'][number], sourceInfo: WebPerformance['nativeSource'], cutStarted: number, preparationMs: number) {
-  const audio = plan.audioSeconds > 0 ? await encodeAudio(runner, input, cut, plan, official, timings) : undefined;
-  const visual = await encodeVisual(runner, input, cut, plan, official, timings, sourceInfo, cutStarted, preparationMs);
-  return { opus: audio?.opus, durationMs: audio?.durationMs ?? 0, ...visual };
+  timings: WebPerformance['cuts'][number], sourceInfo: WebPerformance['nativeSource'], cutStarted: number, preparationMs: number, simple: boolean) {
+  let audio: Awaited<ReturnType<typeof encodeAudio>>;
+  if (plan.audioSeconds > 0) {
+    for (const bitrate of simple ? SIMPLE_AUDIO_BITRATES : [plan.bitrate]) {
+      runner.checkCancelled?.();
+      audio = await encodeAudio(runner, input, cut, plan, official, timings, bitrate);
+      if (audio) break;
+    }
+    if (!audio) throw new Error('O áudio de ' + cut.name + ' excede o orçamento de ' + plan.oggBytes + ' bytes.');
+  }
+  const visual = await encodeVisual(runner, input, cut, plan, official, timings, sourceInfo, cutStarted, preparationMs, simple);
+  return { opus: audio?.opus, durationMs: audio?.durationMs ?? 0, bitrate: audio?.bitrate, ...visual };
 }
 
 export async function encodeWebJob(runner: EncodeRunner, input: string, request: ExportRequest, onCut: (index: number) => void,
@@ -238,11 +253,13 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
     metrics?.cuts.push(timings);
     try {
       const requestedPlan = encodingPlan(settings, cut.end - cut.start);
-      const basePlan = includeAudio ? requestedPlan : { ...requestedPlan, audioSeconds: 0, oggBytes: 0 };
+      const basePlan = includeAudio
+        ? { ...requestedPlan, bitrate: request.simple ? SIMPLE_AUDIO_BITRATES[0] : requestedPlan.bitrate }
+        : { ...requestedPlan, audioSeconds: 0, oggBytes: 0 };
       const modePlan = official ? basePlan : runner.visualPlan?.(basePlan) ?? basePlan;
       const nativeFps = metrics?.nativeSource?.fps?.split('/').map(Number);
       const sourceFps = nativeFps && nativeFps[0]! / (nativeFps[1] ?? 1);
-      const plan = settings.profile !== 'experimental' && sourceFps && sourceFps >= 5 && sourceFps < modePlan.fps - 0.5
+      const plan = (request.simple || settings.profile !== 'experimental') && sourceFps && sourceFps >= 5 && sourceFps < modePlan.fps - 0.5
         ? { ...modePlan, fps: Math.round(sourceFps) } : modePlan;
       timings.requested = { start: cut.start, end: cut.end, framing: cut.framing, plan: modePlan };
       const key = mediaCacheKey(input, cut, settings.profile, plan);
@@ -253,7 +270,7 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
         timings.reusedFrom = result.index + 1;
       } else {
         const media = await encodeCut(runner, input, cut, plan, official, timings,
-          metrics?.nativeSource ?? metrics?.source, start, preparationMs);
+          metrics?.nativeSource ?? metrics?.source, start, preparationMs, Boolean(request.simple));
         preparationMs = 0;
         result = { index, media };
         cache.set(key, result);
@@ -265,7 +282,7 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
   runner.checkCancelled?.();
 
   const officialIssues: string[] = [];
-  if (official && (encoded.length < OFFICIAL.minStickers || encoded.length > OFFICIAL.maxStickers)) {
+  if (request.official && official && (encoded.length < OFFICIAL.minStickers || encoded.length > OFFICIAL.maxStickers)) {
     officialIssues.push(`O pacote precisa de ${OFFICIAL.minStickers} a ${OFFICIAL.maxStickers} figurinhas.`);
   }
   const previews = encoded.map(({ cut, plan, webp, opus, info, durationMs, option, compressionLevel, timings }, index): EncodedPreview => {
@@ -273,12 +290,10 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
     const issues: string[] = [];
     const visualLimit = plan.animated ? OFFICIAL.animatedBytes : OFFICIAL.staticBytes;
     const opusBytes = opus?.length ?? 0;
-    if (!request.simple) {
-      if (webp.length > visualLimit) issues.push(`WebP excede ${visualLimit} bytes.`);
-      if (info.durationMs > OFFICIAL.durationMs) issues.push('A animação excede 10 s.');
-      if (opusBytes > OFFICIAL.audioBytes) issues.push(`Áudio excede ${OFFICIAL.audioBytes} bytes.`);
-      if (durationMs > OFFICIAL.durationMs) issues.push('O áudio excede 10 s.');
-    }
+    if (webp.length > visualLimit) issues.push(`WebP excede ${visualLimit} bytes.`);
+    if (info.durationMs > OFFICIAL.durationMs) issues.push('A animação excede 10 s.');
+    if (opusBytes > OFFICIAL.audioBytes) issues.push(`Áudio excede ${OFFICIAL.audioBytes} bytes.`);
+    if (durationMs > OFFICIAL.durationMs) issues.push('O áudio excede 10 s.');
     if (issues.length) officialIssues.push(`Figurinha ${index + 1}: ${issues.join(' ')}`);
     const effective = {
       animationMs: info.durationMs, audioMs: durationMs, webpBytes: webp.length, opusBytes,
@@ -294,7 +309,7 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
       audio: opus && { name: `${stem}.ogg`, bytes: opus, type: 'opus' },
     };
   });
-  if (metrics && !request.simple) metrics.officialIssues = officialIssues;
+  if (metrics) metrics.officialIssues = officialIssues;
   if (!includeAudio) return { previews };
   if (official && request.official) {
     const first = request.cuts[0]!;
@@ -314,16 +329,19 @@ export async function encodeWebJob(runner: EncodeRunner, input: string, request:
   }
   runner.stage?.('Gerando ZIP');
   const zipStart = performance.now();
-  const manifest = encoded.map(({ cut, plan, option }, index) => {
+  const manifest = encoded.map(({ cut, bitrate, option }, index) => {
     const { image, audio, name: _name, animationMs, audioMs, webpBytes, opusBytes, frames, fps } = previews[index]!;
     if (!audio) throw new Error('Áudio indisponível para a exportação ZIP.');
     const metrics = { animationMs, audioMs, webpBytes, opusBytes, frames, fps };
     return { ...cut, ...metrics, webp: image.name, ogg: audio.name, width: 512, height: 512,
       quality: option.quality, internalResolution: option.resolution,
-      sampleRate: 48000, channels: 1, targetBitrateKbps: plan.bitrate,
+      sampleRate: 48000, channels: 1, targetBitrateKbps: bitrate,
       averageBitrateKbps: Number((metrics.opusBytes * 8 / metrics.audioMs).toFixed(2)) };
   });
-  const metadata = new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, profile: settings.profile, cuts: manifest }, null, 2));
+  // Consumers of manifest v1 accept only the legacy package labels.
+  const metadata = new TextEncoder().encode(JSON.stringify({
+    schemaVersion: 1, profile: request.simple ? 'experimental' : settings.profile, cuts: manifest,
+  }, null, 2));
   const zipEntries = new Map(previews.flatMap(({ image, audio }) => audio
     ? [[image.name, image.bytes], [audio.name, audio.bytes]] as const : [[image.name, image.bytes]] as const));
   zipEntries.set('manifest.json', metadata);

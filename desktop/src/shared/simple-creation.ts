@@ -1,4 +1,5 @@
 import { DEFAULT_PACKAGE_LIMIT, MAX_WEBP_BYTES } from '../../../src/media/export-policy.ts';
+import { OFFICIAL } from '../../../src/media/official-whatsapp.ts';
 import { DEFAULT_WEB_EXPORT, type WebExportSettings } from './web-profiles.ts';
 import type { Cut } from './contracts.ts';
 import { cutFromRange } from './project.ts';
@@ -6,18 +7,22 @@ import type { ProcessingMode } from '../web/visual-budget.ts';
 
 export const SIMPLE_MAX_SECONDS = DEFAULT_PACKAGE_LIMIT;
 export const SIMPLE_MIN_SECONDS = 0.2;
+export const SIMPLE_DURATIONS = [5, 10, 15, 30] as const;
+export type SimpleDurationPreset = 'custom' | typeof SIMPLE_DURATIONS[number];
 export const SIMPLE_PROCESSING_MODE: ProcessingMode = 'fast';
 
-export function simpleWebSettings(): WebExportSettings {
+export const SIMPLE_AUDIO_BITRATES = [32, 24, 16] as const;
+
+export function simpleWebSettings(seconds: number): WebExportSettings {
   return {
-    profile: 'experimental', animated: true,
+    profile: seconds * 1000 <= OFFICIAL.durationMs + 1e-6 ? 'official' : 'experimental', animated: true,
     custom: { ...DEFAULT_WEB_EXPORT.custom, animationSeconds: SIMPLE_MAX_SECONDS, audioSeconds: SIMPLE_MAX_SECONDS,
-      webpKB: MAX_WEBP_BYTES / 1000, oggKB: 500, fps: 30, quality: 100 },
+      webpKB: MAX_WEBP_BYTES / 1000, oggKB: 500, bitrateKbps: SIMPLE_AUDIO_BITRATES[0], fps: 20, quality: 72 },
   };
 }
 
 export function simpleCutFor(duration: number): Cut {
-  return cutFromRange(0, Math.min(duration, SIMPLE_MAX_SECONDS), 'Minha figurinha');
+  return cutFromRange(0, Math.min(duration, 10), 'Minha figurinha');
 }
 
 export function changeSimpleRange(cut: Cut, sourceDuration: number, field: 'start' | 'duration', value: number): Cut {

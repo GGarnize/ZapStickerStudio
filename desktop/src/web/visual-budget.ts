@@ -194,3 +194,68 @@ export function refineVisual(plan: EncodingPlan, first: VisualOption, best: Obse
   return candidates.filter(option => gain(option) >= (mode === 'fast' ? 0.075 : 0.025) && canAfford(option))
     .sort((a, b) => gain(b) - gain(a))[0];
 }
+
+export function initialSimpleVisual(plan: EncodingPlan, source: Source): VisualOption {
+  const shortSide = Math.min(source?.width || 384, source?.height || 384);
+  const fps = Math.min(plan.fps, plan.videoSeconds <= 6 ? 20 : 15);
+  const bytesPerFrame = plan.webpBytes / (plan.videoSeconds * fps);
+  const targetSize = Math.min(shortSide, bytesPerFrame >= 4000 ? 384 : bytesPerFrame >= 1800 ? 256 : 192);
+  return {
+    fps, resolution: CUSTOM_RESOLUTIONS.findLast(size => size <= targetSize) ?? 128,
+    quality: Math.min(plan.quality, bytesPerFrame >= 4000 ? 58 : bytesPerFrame >= 1800 ? 48 : 40),
+  };
+}
+
+export function simpleVisualScore(option: VisualOption, bytes: number, ms: number, plan: EncodingPlan, activity: number) {
+  const cadence = Math.min(option.fps, 15) / 15;
+  return (0.95 + 0.35 * activity) * Math.log(cadence)
+    + 0.25 * activity * Math.log(option.fps / Math.min(option.fps, 15))
+    + 0.30 * Math.log((option.quality + 25) / 75) + 0.22 * Math.log(option.resolution / 256)
+    - 0.025 * bytes / plan.webpBytes - 0.10 * ms / VISUAL_TIME_MS.fast;
+}
+
+export function chooseSimpleVisual(plan: EncodingPlan, initial: VisualOption, attempts: MeasuredAttempt[],
+  estimate: number | undefined, activity: number, bestScore: number | undefined, canAfford: (option: VisualOption) => boolean, source: Source) {
+  const measured = attempts.filter(item => item.outcome === 'ready' || item.outcome === 'budget');
+  if (!attempts.length && (estimate === undefined || estimate <= plan.webpBytes * 1.03)) return initial;
+  const sample = { ...initial, bytes: estimate ?? plan.webpBytes };
+  const fpsSteps = [...new Set([plan.fps, initial.fps, 18, 15, 12, 10, 8, 5])]
+    .filter(fps => fps <= plan.fps && plan.videoSeconds * fps >= 2);
+  const sizes = CUSTOM_RESOLUTIONS.filter(size => size <= Math.max(initial.resolution, 256));
+  const candidates = fpsSteps.flatMap(fps => sizes.flatMap(resolution => [64, 56, 48, 40, 32, 24, 16, 8, 0]
+    .filter(quality => quality <= plan.quality).map(quality => ({ fps, resolution, quality }))));
+  // Match cadence and internal size before extrapolating from a full encode. Samples
+  // include a startup frame and serve only until a full measurement is available.
+  const predicted = (option: VisualOption) => {
+    const distance = (item: Observation) => Math.abs(Math.log(option.fps / item.fps))
+      + Math.abs(Math.log(option.resolution / item.resolution)) + Math.abs(option.quality - item.quality) / 100;
+    const reference = measured.reduce<Observation | undefined>((closest, item) =>
+      !closest || distance(item) < distance(closest) ? item : closest, undefined) ?? sample;
+    const pair = measured.findLast(item => item.fps === reference.fps
+      && item.resolution === reference.resolution && item.quality !== reference.quality);
+    const slope = pair ? Math.max(0.008, Math.min(0.08,
+      Math.log(reference.bytes / pair.bytes) / (reference.quality - pair.quality))) : 0.010;
+    return reference.bytes * Math.exp((option.quality - reference.quality) * slope)
+      * (option.fps / reference.fps) ** 0.90 * (option.resolution / reference.resolution) ** 0.9;
+  };
+  const remaining = candidates.filter(option => !attempts.some(item => sameVisual(item, option))
+    && !measured.some(item => item.outcome === 'budget' && item.fps === option.fps
+      && item.resolution === option.resolution && item.quality <= option.quality));
+  const ranked = remaining.map(option => {
+    const bytes = predicted(option);
+    const ms = predictedVisualMs(option, attempts, source);
+    return { option, bytes, score: simpleVisualScore(option, bytes, Number.isFinite(ms) ? ms : 0, plan, activity) };
+  });
+  const target = plan.webpBytes * (measured.length ? 0.92 : 0.88);
+  const preferred = ranked.filter(item => item.bytes <= target && (bestScore === undefined || item.score > bestScore + 0.035))
+    .sort((a, b) => b.score - a.score);
+  const affordable = preferred.find(item => canAfford(item.option));
+  if (affordable || bestScore !== undefined) return affordable?.option;
+  // With no usable result, prefer cadence while there are retries left. Reserve
+  // the lowest predicted size for the last attempt if every option looks oversized.
+  return ranked.filter(item => canAfford(item.option)).sort((a, b) => {
+    if (attempts.length >= 3) return a.bytes - b.bytes;
+    const score = (item: typeof a) => item.score - 1.1 * Math.max(0, Math.log(item.bytes / target));
+    return score(b) - score(a);
+  })[0]?.option;
+}

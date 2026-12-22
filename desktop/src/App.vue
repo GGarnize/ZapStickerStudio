@@ -63,6 +63,7 @@
 
       <SimpleCreation v-if="simpleMode" :source="source" :cut="simpleCut" :playing="playing" :ready="mediaReady"
         :include-audio="simpleAudio" :busy="webBusy" :progress="simpleProgress" :cancelling="cancellingSimple"
+        v-model:duration-preset="simpleDurationPreset"
         @open="openVideo()" @range="updateSimpleRange" @frame="updateSimpleFraming" @audio="simpleAudio = $event"
         @preview="previewSimple" @create="exportSimple" @cancel="cancelSimple" />
       <div id="simple-result" ref="simpleResultPanel" v-show="simpleMode && simpleProgress?.webResult" class="simple-result panel" />
@@ -296,7 +297,7 @@ import { editorLayoutLimits as limits, useEditorLayout } from './shared/editor-l
 import WebExportOptions from './components/WebExportOptions.vue';
 import WebExportResult from './components/WebExportResult.vue';
 import SimpleCreation from './components/SimpleCreation.vue';
-import { changeSimpleRange, simpleCutFor, simpleWebSettings, SIMPLE_MIN_SECONDS } from './shared/simple-creation.ts';
+import { changeSimpleRange, simpleCutFor, simpleWebSettings, SIMPLE_MIN_SECONDS, type SimpleDurationPreset } from './shared/simple-creation.ts';
 import { desktopPlatform } from './shared/editor-platform.ts';
 import { DEFAULT_WEB_EXPORT } from './shared/web-profiles.ts';
 import { WebPlatform } from './web/platform.ts';
@@ -379,6 +380,7 @@ const playbackUrl = ref('');
 const video = ref<HTMLVideoElement>();
 const cuts = reactive<Cut[]>([]);
 const simpleCut = ref<Cut>();
+const simpleDurationPreset = ref<SimpleDurationPreset>('custom');
 let simpleCutPending = false;
 const simpleAudio = ref(true);
 const simpleResultPanel = ref<HTMLElement>();
@@ -526,6 +528,7 @@ async function activateSource(selected: SourceInfo | undefined, resetCuts: boole
   undoStack.value = [];
   redoStack.value = [];
   source.value = selected;
+  simpleDurationPreset.value = 'custom';
   simpleCut.value = selected ? simpleCutFor(selected.duration) : undefined;
   simpleCutPending = Boolean(selected && simpleMode.value && resetCuts);
   simpleAudio.value = Boolean(selected?.hasAudio);
@@ -1035,7 +1038,7 @@ async function exportSimple() {
   try {
     await startExportRequest({
       sourceId: media.sourceId, outputId: mobile ? 'mobile' : 'download', cuts: [cutDto(cut)],
-      profile: 'package', web: simpleWebSettings(), simple: { includeAudio: media.hasAudio && simpleAudio.value },
+      profile: 'package', web: simpleWebSettings(cut.end - cut.start), simple: { includeAudio: media.hasAudio && simpleAudio.value },
     });
   } catch (error) { webNotice.value = message(error); }
   finally { startingExport.value = false; }
